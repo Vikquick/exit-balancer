@@ -45,7 +45,7 @@ curl -sS --proxy socks5h://127.0.0.1:20000 https://www.cloudflare.com/cdn-cgi/tr
 
 ## 2. Activating Pro Edition
 
-1. Get an offline Ed25519 Pro license key (`EXB1...`) 24/7 via [@exitbalancer_bot](https://t.me/exitbalancer_bot).
+1. Get a **free 7-day Pro trial** or offline Ed25519 Pro license key (`EXB1...`) 24/7 via [@exitbalancer_bot](https://t.me/exitbalancer_bot) ($1 / month, $8 / year, or $15 Lifetime via Telegram Stars / CryptoBot).
 2. Save the key to `deploy/secrets/license.key`.
 3. *(Optional, recommended for public VPS)* Create `deploy/secrets/auto.auth` with one or more `username:password` lines (up to 256 users; blank lines and `#` comments supported) to protect `:20000` and `:20443` with constant-time SOCKS5 RFC 1929 / HTTP 407 authentication and per-user sticky exit affinity.
 4. Make the new secret files readable by container **UID `65532`**:

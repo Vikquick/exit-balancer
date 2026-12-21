@@ -150,9 +150,9 @@ For security architecture, zero-telemetry guarantees, checksum verification, and
 | Native Prometheus `GET /metrics` (TCP + UDP) + Grafana dashboard | — | Yes |
 | License verification | — | 100% offline Ed25519 (zero phone-home) |
 
-> **Get a Pro key automatically 24/7** (Telegram Stars or USDT / TON / BTC / ETH via CryptoBot): **[@exitbalancer_bot](https://t.me/exitbalancer_bot)**
+> **Try Pro free for 7 days** (no card required), then **$1 / month** (`50 ⭐`) · **$8 / year** (`400 ⭐`) · **$15 Lifetime** (`750 ⭐`).
+> Instant 24/7 delivery via Telegram Stars or USDT / TON / BTC / ETH (CryptoBot): **[@exitbalancer_bot](https://t.me/exitbalancer_bot)**
 >
-> Early Bird pricing: **$9 / month** (`450 ⭐`) · **$69 / year** (`3500 ⭐`) · **$129 Lifetime** (`6500 ⭐`).
 > Save the issued `EXB1...` token into `deploy/secrets/license.key`, uncomment `BALANCER_LICENSE_FILE` in `deploy/compose.quickstart.yaml`, and restart.
 
 ---
