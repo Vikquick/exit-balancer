@@ -107,9 +107,15 @@ docker compose -f deploy/compose.quickstart.yaml --profile monitoring up -d
 # Grafana → http://127.0.0.1:3000 (admin / admin)
 ```
 
-### Option B — Standalone Static Binary (Linux Server / OpenWrt / Debian Gateway)
+### Option B — Standalone Static Binary (Linux Server / VPS / OpenWrt Gateway)
 
-Download from [Releases](https://github.com/Vikquick/exit-balancer/releases/latest) (`exit-balancer-linux-amd64`, `arm64`, or `arm`) and verify `SHA256SUMS.txt`:
+One-command hardened `systemd` install (auto-detects `amd64`/`arm64`/`arm`, verifies `SHA256SUMS.txt`, creates an unprivileged `exit-balancer` user):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Vikquick/exit-balancer/main/deploy/install.sh | sudo bash
+```
+
+Or download manually from [Releases](https://github.com/Vikquick/exit-balancer/releases/latest) (`exit-balancer-linux-amd64`, `arm64`, or `arm`) and verify `SHA256SUMS.txt`:
 
 ```bash
 curl -fsSLO https://github.com/Vikquick/exit-balancer/releases/download/v1.2.0/exit-balancer-linux-amd64
@@ -121,7 +127,7 @@ BALANCER_STATE=./state BALANCER_JOURNAL=./journal BALANCER_AUTO=:20000 \
   ./exit-balancer-linux-amd64
 ```
 
-See [deploy/README.md](deploy/README.md) for Pro activation, multi-user proxy auth, hot-reload (`SIGHUP` / `POST /v1/reload`), hardened systemd unit ([`deploy/exit-balancer.service`](deploy/exit-balancer.service)), router `TPROXY`/`REDIRECT`, and Grafana import instructions.
+See [deploy/README.md](deploy/README.md) for Pro activation, Admin Web UI (`http://127.0.0.1:8081/`), multi-user proxy auth, hot-reload (`SIGHUP` / `POST /v1/reload`), `nftables` `TPROXY` gateway rules, upgrades, and Grafana import instructions.
 
 For security architecture, zero-telemetry guarantees, checksum verification, and vulnerability reporting, see [SECURITY.md](SECURITY.md).
 

@@ -48,14 +48,28 @@ curl -sS --proxy socks5h://127.0.0.1:20000 https://www.cloudflare.com/cdn-cgi/tr
 1. Get an offline Ed25519 Pro license key (`EXB1...`) 24/7 via [@exitbalancer_bot](https://t.me/exitbalancer_bot).
 2. Save the key to `deploy/secrets/license.key`.
 3. *(Optional, recommended for public VPS)* Create `deploy/secrets/auto.auth` with one or more `username:password` lines (up to 256 users; blank lines and `#` comments supported) to protect `:20000` and `:20443` with constant-time SOCKS5 RFC 1929 / HTTP 407 authentication and per-user sticky exit affinity.
-4. Uncomment the Pro lines in `deploy/compose.quickstart.yaml`:
+4. Make the new secret files readable by container **UID `65532`**:
+
+```bash
+chmod 644 deploy/secrets/license.key deploy/secrets/auto.auth
+# Or on multi-user Linux servers:
+# sudo chgrp 65532 deploy/secrets/license.key deploy/secrets/auto.auth && chmod 640 deploy/secrets/license.key deploy/secrets/auto.auth
+```
+
+5. Uncomment the Pro lines in `deploy/compose.quickstart.yaml`:
    - `BALANCER_LICENSE_FILE: "/run/secrets/license.key"`
    - `BALANCER_ADMIN_LISTEN: ":8081"`
    - `BALANCER_AUTO_AUTH_FILE: "/run/secrets/auto.auth"`
-5. Restart:
+6. Restart:
 
 ```bash
 docker compose -f deploy/compose.quickstart.yaml up -d
+```
+
+7. Open the **Admin Web UI** at **`http://127.0.0.1:8081/`** and sign in with the key from `deploy/secrets/admin.key`. For a remote server, forward the port securely over SSH instead of exposing `:8081` publicly:
+
+```bash
+ssh -N -L 8081:127.0.0.1:8081 user@your-server
 ```
 
 ## 3. Prometheus + Grafana (One Command)
@@ -87,9 +101,23 @@ Reloads are atomic all-or-nothing: if any file is malformed, `exit-balancer` ret
 
 ## 5. Standalone Linux / systemd & Transparent Gateway Mode (`BALANCER_TRANSPARENT`)
 
-For VPS or Linux router deployments without Docker, use the hardened systemd unit [`deploy/exit-balancer.service`](exit-balancer.service) (runs as a dedicated unprivileged `exit-balancer` user with `systemctl reload exit-balancer` mapped to `SIGHUP` hot-reload).
+### One-command Linux / VPS install (`systemd`)
 
-For transparent LAN routing on a Linux gateway (`arm64` for ARM64 routers/SBCs, `amd64` for x86 OpenWrt/Debian, `arm` for ARMv7), enable `BALANCER_TRANSPARENT=:20001` (and `CAP_NET_ADMIN` for `TPROXY`):
+For Debian/Ubuntu/Linux servers without Docker, inspect and run [`deploy/install.sh`](install.sh) — it auto-detects `amd64`/`arm64`/`arm`, verifies `SHA256SUMS.txt`, creates an unprivileged `exit-balancer` system user, generates `/etc/exit-balancer/admin.key`, and enables [`deploy/exit-balancer.service`](exit-balancer.service):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Vikquick/exit-balancer/main/deploy/install.sh | sudo bash
+```
+
+Zero-downtime reload after editing `/etc/exit-balancer/groups.json`, `auto.auth`, or TLS certs:
+
+```bash
+sudo systemctl reload exit-balancer
+```
+
+### Transparent LAN Gateway (`TPROXY` TCP + UDP)
+
+For transparent LAN routing on a Linux gateway (`arm64` for ARM64 routers/SBCs, `amd64` for x86 OpenWrt/Debian, `arm` for ARMv7), set `BALANCER_TRANSPARENT=:20001` (and uncomment `CAP_NET_ADMIN` in `exit-balancer.service` if running via systemd):
 
 ```bash
 BALANCER_STATE=/var/lib/balancer \
@@ -100,4 +128,41 @@ BALANCER_TRANSPARENT=:20001 \
   ./exit-balancer-linux-arm64
 ```
 
-Redirect LAN TCP/UDP traffic with `iptables` (`REDIRECT --to-ports 20001` / `TPROXY --on-port 20001`) or `nftables` (`tproxy to :20001`). `exit-balancer` sniffs TLS SNI, HTTP `Host`, and QUIC Initial SNI non-blockingly (up to 200 ms), and optional `BALANCER_DNS` provides in-memory `IP → domain` snooping so per-domain routing policies and ML routing work transparently across TCP and UDP flows.
+Minimal Linux `TPROXY` policy routing + `nftables` setup (replace `eth1` with your LAN interface):
+
+```bash
+# 1. Policy routing for marked TPROXY packets (TCP + UDP)
+sudo ip rule add fwmark 1 lookup 100
+sudo ip route add local 0.0.0.0/0 dev lo table 100
+
+# 2. nftables prerouting rules (skip local/RFC1918 subnets, send LAN TCP+UDP to :20001)
+sudo nft -f - <<'EOF'
+table ip exit_balancer {
+  chain prerouting {
+    type filter hook prerouting priority mangle; policy accept;
+    iifname != "eth1" return
+    ip daddr { 0.0.0.0/8, 10.0.0.0/8, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4, 240.0.0.0/4 } return
+    meta l4proto { tcp, udp } tproxy to :20001 meta mark set 1 accept
+  }
+}
+EOF
+```
+
+`exit-balancer` sniffs TLS SNI, HTTP `Host`, and QUIC Initial SNI non-blockingly (up to 200 ms), and optional `BALANCER_DNS` provides in-memory `IP → domain` snooping so per-domain routing policies and ML routing work transparently across TCP and UDP flows.
+
+## 6. Upgrading
+
+**Docker Compose:**
+
+```bash
+# Update BALANCER_VERSION (or pull latest tag) and recreate the container — state volumes are preserved:
+docker compose -f deploy/compose.quickstart.yaml pull
+docker compose -f deploy/compose.quickstart.yaml up -d
+```
+
+**Standalone Linux (`install.sh`):**
+
+```bash
+# Preserves /etc/exit-balancer/{admin.key,groups.json,env} and /var/lib/exit-balancer:
+VERSION=v1.2.0 curl -fsSL https://raw.githubusercontent.com/Vikquick/exit-balancer/main/deploy/install.sh | sudo -E bash
+```
