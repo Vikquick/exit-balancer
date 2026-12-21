@@ -1,0 +1,29 @@
+# Wraps the official exit-balancer GitHub Release binary into a minimal scratch image
+# (UID 65532, CA certificates, SHA256 verification at build time).
+FROM alpine:3.21 AS fetch
+ARG VERSION=v1.0.0
+ARG TARGETARCH
+RUN apk add --no-cache curl ca-certificates \
+	&& ARCH="${TARGETARCH:-amd64}" \
+	&& curl -fsSL "https://github.com/Vikquick/exit-balancer/releases/download/${VERSION}/exit-balancer-linux-${ARCH}" -o /tmp/exit-balancer-linux-${ARCH} \
+	&& curl -fsSL "https://github.com/Vikquick/exit-balancer/releases/download/${VERSION}/SHA256SUMS.txt" -o /tmp/SHA256SUMS.txt \
+	&& cd /tmp && grep "exit-balancer-linux-${ARCH}\$" SHA256SUMS.txt | sha256sum -c - \
+	&& mv "/tmp/exit-balancer-linux-${ARCH}" /out-balancer \
+	&& chmod 0555 /out-balancer \
+	&& mkdir -p /out/etc/ssl/certs /out/etc/balancer /out/var/lib/balancer /out/var/lib/balancer-journal \
+	&& cp /etc/ssl/certs/ca-certificates.crt /out/etc/ssl/certs/ \
+	&& chmod 0700 /out/var/lib/balancer /out/var/lib/balancer-journal
+COPY groups.json /out/etc/balancer/groups.json
+RUN chmod 0444 /out/etc/balancer/groups.json
+
+FROM scratch
+COPY --from=fetch /out/etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=fetch --chown=65532:65532 /out/var/lib/balancer /var/lib/balancer
+COPY --from=fetch --chown=65532:65532 /out/var/lib/balancer-journal /var/lib/balancer-journal
+COPY --from=fetch /out/etc/balancer/groups.json /etc/balancer/groups.json
+COPY --from=fetch /out-balancer /balancer
+USER 65532:65532
+VOLUME /var/lib/balancer
+VOLUME /var/lib/balancer-journal
+EXPOSE 8080 20000
+ENTRYPOINT ["/balancer"]

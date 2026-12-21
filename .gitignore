@@ -1,0 +1,5 @@
+.env
+*.local
+deploy/secrets/
+exit-balancer-linux-*
+SHA256SUMS.txt

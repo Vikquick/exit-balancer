@@ -1,0 +1,32 @@
+Copyright (c) 2026 Vikquick. All rights reserved.
+
+exit-balancer Binary Distribution License (Community & Pro)
+
+1. Community Edition Grant
+   You may download, install, and run the exit-balancer Community Edition binary
+   free of charge for personal or commercial self-hosted use within the technical
+   capabilities of the Community Edition.
+
+2. Pro Edition Grant
+   A valid, cryptographically signed Pro license key (EXB1) unlocks Pro Edition
+   capabilities for the validity period and limits encoded in the license token
+   on deployments owned or operated by the licensee.
+
+3. Restrictions
+   Except to the extent expressly permitted by applicable mandatory law, you may not:
+   - reverse engineer, decompile, disassemble, or patch the binary to bypass license
+     verification or edition limits;
+   - redistribute, resell, or publicly share your Pro license key or repackaged
+     binaries without prior written permission from the author.
+
+4. Third-Party Components
+   The binary incorporates open-source networking libraries (including Xray-core
+   under MPL-2.0 and AmneziaWG-Go under MIT), which remain governed by their
+   respective licenses.
+
+5. Disclaimer
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE
+   USE OF THE SOFTWARE.

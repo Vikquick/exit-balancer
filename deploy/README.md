@@ -1,0 +1,81 @@
+# Deployment & Monitoring Guide
+
+## 1. Quick Start (Docker Compose)
+
+1. Create the secrets directory and an admin key (note: the container runs as non-root UID `65532`; make secret files readable by `65532` or `0644` inside a `0700` host directory if needed):
+
+```bash
+mkdir -p deploy/secrets
+openssl rand -hex 32 > deploy/secrets/admin.key
+chmod 644 deploy/secrets/admin.key
+```
+
+2. Build & start `exit-balancer` (automatically downloads the official `v1.0.0` binary for your CPU architecture and verifies `SHA256SUMS.txt`):
+
+```bash
+docker compose -f deploy/compose.quickstart.yaml up -d --build
+```
+
+3. Verify status:
+
+```bash
+curl -sS http://127.0.0.1:8080/healthz
+curl -sS http://127.0.0.1:8080/v1/service
+```
+
+4. Add your first subscription or share link:
+
+```bash
+KEY="$(cat deploy/secrets/admin.key)"
+curl -sS -X POST http://127.0.0.1:8080/v1/sources \
+  -H "Authorization: Bearer ${KEY}" \
+  -H "Content-Type: application/json" \
+  -d '{"kind":"subscription","url":"https://example.com/sub"}'
+```
+
+5. Test the common entry (`:20000`, supports both SOCKS5 and HTTP CONNECT):
+
+```bash
+curl -sS --proxy socks5h://127.0.0.1:20000 https://www.cloudflare.com/cdn-cgi/trace
+```
+
+## 2. Activating Pro Edition
+
+1. Get an offline Ed25519 Pro license key (`EXB1...`) 24/7 via [@exitbalancer_bot](https://t.me/exitbalancer_bot).
+2. Save the key to `deploy/secrets/license.key`.
+3. *(Optional, recommended for public VPS)* Create `deploy/secrets/auto.auth` with `username:password` to protect `:20000` with constant-time SOCKS5 RFC 1929 / HTTP 407 auth.
+4. Uncomment the Pro lines in `deploy/compose.quickstart.yaml`:
+   - `BALANCER_LICENSE_FILE: "/run/secrets/license.key"`
+   - `BALANCER_ADMIN_LISTEN: ":8081"`
+   - `BALANCER_AUTO_AUTH_FILE: "/run/secrets/auto.auth"`
+5. Restart:
+
+```bash
+docker compose -f deploy/compose.quickstart.yaml up -d
+```
+
+## 3. Prometheus + Grafana (One Command)
+
+```bash
+docker compose -f deploy/compose.quickstart.yaml --profile monitoring up -d --build
+```
+
+- **Grafana:** `http://127.0.0.1:3000` (`admin` / `admin`) — the 23-panel **exit-balancer** dashboard loads automatically on the home screen.
+- **Prometheus:** `http://127.0.0.1:9090` scraping `GET /metrics` every 15s.
+
+To import into an existing Grafana instance, upload [grafana/exit-balancer-dashboard.json](grafana/exit-balancer-dashboard.json) (`Dashboards → New → Import`).
+
+## 4. Transparent Linux Router Mode (`BALANCER_TRANSPARENT`)
+
+Download the static binary for your router (`arm64` for GL.iNet Flint 2 / NanoPi / Raspberry Pi, `amd64` for x86 OpenWrt/Debian, `arm` for ARMv7) and run with `BALANCER_TRANSPARENT=:20001`:
+
+```bash
+BALANCER_STATE=/var/lib/balancer \
+BALANCER_JOURNAL=/tmp/balancer-journal \
+BALANCER_JOURNAL_MB=20 \
+BALANCER_AUTO=:20000 \
+BALANCER_TRANSPARENT=:20001 \
+  ./exit-balancer-linux-arm64
+```
+
+Then redirect LAN TCP traffic with `iptables` (`REDIRECT --to-ports 20001`) or `nftables` (`tproxy to :20001`). `exit-balancer` sniffs TLS SNI / HTTP `Host` non-blockingly (up to 200 ms) so per-domain groups and ML routing work transparently for every device on your LAN.
