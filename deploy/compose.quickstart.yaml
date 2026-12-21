@@ -19,7 +19,7 @@ name: exit-balancer
 
 services:
   balancer:
-    image: "ghcr.io/vikquick/exit-balancer:${BALANCER_VERSION:-v1.2.1}"
+    image: "ghcr.io/vikquick/exit-balancer:${BALANCER_VERSION:-v1.2.2}"
     restart: unless-stopped
     stop_grace_period: 50s
     mem_limit: 1024m

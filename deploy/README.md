@@ -12,13 +12,13 @@ chmod 755 deploy/secrets && chmod 644 deploy/secrets/admin.key
 # sudo chgrp -R 65532 deploy/secrets && chmod 750 deploy/secrets && chmod 640 deploy/secrets/*
 ```
 
-2. Start `exit-balancer` (pulls the official multi-arch `ghcr.io/vikquick/exit-balancer:v1.2.1` `scratch` image for `amd64`, `arm64`, or `arm/v7` — built automatically from the verified Release binary + `SHA256SUMS.txt`):
+2. Start `exit-balancer` (pulls the official multi-arch `ghcr.io/vikquick/exit-balancer:v1.2.2` `scratch` image for `amd64`, `arm64`, or `arm/v7` — built automatically from the verified Release binary + `SHA256SUMS.txt`):
 
 ```bash
 docker compose -f deploy/compose.quickstart.yaml up -d
 ```
 
-3. Open the **Admin Web UI** (included free in Community & Pro, 9 languages with English default) at **`http://127.0.0.1:8081/`**, sign in with `deploy/secrets/admin.key`, and add your upstream sources (subscription URL, pasted links, WireGuard/OpenVPN `.conf`, Clash/Xray/sing-box) — or use the CLI:
+3. Open the **Admin Web UI** (included free in Community & Pro, 9 languages with English default) at **`http://127.0.0.1:8081/`**, sign in with `deploy/secrets/admin.key`, add your upstream sources (subscription URL, pasted links, WireGuard/OpenVPN `.conf`, Clash/Xray/sing-box), and edit domain/CIDR routing groups (`proxy` / `direct` / `block` / country filters) visually in the **Groups** tab — or use the CLI:
 
 ```bash
 curl -sS http://127.0.0.1:8080/healthz
@@ -158,5 +158,5 @@ docker compose -f deploy/compose.quickstart.yaml up -d
 
 ```bash
 # Preserves /etc/exit-balancer/{admin.key,groups.json,env} and /var/lib/exit-balancer:
-VERSION=v1.2.1 curl -fsSL https://raw.githubusercontent.com/Vikquick/exit-balancer/main/deploy/install.sh | sudo -E bash
+VERSION=v1.2.2 curl -fsSL https://raw.githubusercontent.com/Vikquick/exit-balancer/main/deploy/install.sh | sudo -E bash
 ```

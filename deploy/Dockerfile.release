@@ -1,7 +1,7 @@
 # Wraps the official exit-balancer GitHub Release binary into a minimal scratch image
 # (UID 65532, CA certificates, SHA256 verification at build time).
 FROM --platform=$BUILDPLATFORM alpine:3.21 AS fetch
-ARG VERSION=v1.2.1
+ARG VERSION=v1.2.2
 ARG TARGETARCH
 RUN apk add --no-cache curl ca-certificates \
 	&& ARCH="${TARGETARCH:-amd64}" \
@@ -17,7 +17,7 @@ COPY groups.json /out/etc/balancer/groups.json
 RUN chmod 0444 /out/etc/balancer/groups.json
 
 FROM scratch
-ARG VERSION=v1.2.1
+ARG VERSION=v1.2.2
 LABEL org.opencontainers.image.title="exit-balancer" \
       org.opencontainers.image.description="Self-hosted multi-upstream proxy load balancer and Linux TPROXY gateway" \
       org.opencontainers.image.source="https://github.com/Vikquick/exit-balancer" \

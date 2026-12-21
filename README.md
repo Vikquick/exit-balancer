@@ -85,7 +85,7 @@ chmod 755 deploy/secrets && chmod 644 deploy/secrets/admin.key
 # 2. Start the official multi-arch scratch image from GHCR (amd64 / arm64 / arm/v7)
 docker compose -f deploy/compose.quickstart.yaml up -d
 
-# 3. Open the built-in Admin Web UI (9 languages, English default) to add sources & manage keys:
+# 3. Open the built-in Admin Web UI (9 languages, English default) to add sources, edit routing groups, & manage keys:
 #    http://127.0.0.1:8081/   (sign in with deploy/secrets/admin.key)
 
 # Or use the HTTP API directly:
@@ -121,8 +121,8 @@ curl -fsSL https://raw.githubusercontent.com/Vikquick/exit-balancer/main/deploy/
 Or download manually from [Releases](https://github.com/Vikquick/exit-balancer/releases/latest) (`exit-balancer-linux-amd64`, `arm64`, or `arm`) and verify `SHA256SUMS.txt`:
 
 ```bash
-curl -fsSLO https://github.com/Vikquick/exit-balancer/releases/download/v1.2.1/exit-balancer-linux-amd64
-curl -fsSLO https://github.com/Vikquick/exit-balancer/releases/download/v1.2.1/SHA256SUMS.txt
+curl -fsSLO https://github.com/Vikquick/exit-balancer/releases/download/v1.2.2/exit-balancer-linux-amd64
+curl -fsSLO https://github.com/Vikquick/exit-balancer/releases/download/v1.2.2/SHA256SUMS.txt
 sha256sum -c --ignore-missing SHA256SUMS.txt
 chmod +x exit-balancer-linux-amd64
 
@@ -146,7 +146,7 @@ For security architecture, zero-telemetry guarantees, checksum verification, and
 | Per-group split-tunneling (`direct`, `block`, `only`/`except`) & hot-reload (`SIGHUP` / `POST /v1/reload`) | Yes | Yes |
 | Native Linux transparent gateway (`TPROXY` TCP+UDP, QUIC SNI, `BALANCER_DNS`) | Yes | Yes |
 | Automatic 64 KiB TCP & 1st-datagram UDP startup failover | Yes | Yes |
-| Multilingual Admin Web UI (`:8081`, 9 languages, English default) + 1-click Pro key activation | Yes | Yes |
+| Multilingual Admin Web UI (`:8081`, 9 languages, English default) with visual Groups/Routing editor & 1-click Pro key activation | Yes | Yes |
 | Working exits limit | Up to **100** | **Unlimited** |
 | Routing engine | Deterministic formula | Formula + **ML Advisers (`continuous`, `daily` GBDT, `levels`)** |
 | Multi-user auth (`BALANCER_AUTO_AUTH_FILE`, up to 256 users + sticky affinity) & Encrypted TLS entry (`BALANCER_AUTO_TLS` with auto-reloading certs) | — | Yes |
