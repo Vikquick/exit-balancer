@@ -10,10 +10,10 @@ openssl rand -hex 32 > deploy/secrets/admin.key
 chmod 644 deploy/secrets/admin.key
 ```
 
-2. Build & start `exit-balancer` (automatically downloads the official `v1.2.0` binary for your CPU architecture and verifies `SHA256SUMS.txt`):
+2. Start `exit-balancer` (pulls the official multi-arch `ghcr.io/vikquick/exit-balancer:v1.2.0` `scratch` image for `amd64`, `arm64`, or `arm/v7` — built automatically from the verified Release binary + `SHA256SUMS.txt`):
 
 ```bash
-docker compose -f deploy/compose.quickstart.yaml up -d --build
+docker compose -f deploy/compose.quickstart.yaml up -d
 ```
 
 3. Verify status:
@@ -57,7 +57,7 @@ docker compose -f deploy/compose.quickstart.yaml up -d
 ## 3. Prometheus + Grafana (One Command)
 
 ```bash
-docker compose -f deploy/compose.quickstart.yaml --profile monitoring up -d --build
+docker compose -f deploy/compose.quickstart.yaml --profile monitoring up -d
 ```
 
 - **Grafana:** `http://127.0.0.1:3000` (`admin` / `admin`) — the 25-panel **exit-balancer** dashboard (including TCP + UDP/QUIC telemetry and ML vs Formula MSE) loads automatically on the home screen.

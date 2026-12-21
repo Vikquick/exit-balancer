@@ -79,8 +79,8 @@ cd exit-balancer
 mkdir -p deploy/secrets && chmod 700 deploy/secrets
 openssl rand -hex 32 > deploy/secrets/admin.key && chmod 600 deploy/secrets/admin.key
 
-# 2. Build & start the verified scratch container (downloads v1.2.0 binary + checks SHA256)
-docker compose -f deploy/compose.quickstart.yaml up -d --build
+# 2. Start the official multi-arch scratch image from GHCR (amd64 / arm64 / arm/v7)
+docker compose -f deploy/compose.quickstart.yaml up -d
 
 # 3. Verify health & edition status
 curl -sS http://127.0.0.1:8080/healthz
@@ -100,7 +100,7 @@ curl -sS --proxy socks5h://127.0.0.1:20000 https://www.cloudflare.com/cdn-cgi/tr
 Launch with pre-provisioned **Prometheus + Grafana** (25-panel dashboard covering pool, TCP/UDP failover, traffic budget, and ML vs Formula MSE):
 
 ```bash
-docker compose -f deploy/compose.quickstart.yaml --profile monitoring up -d --build
+docker compose -f deploy/compose.quickstart.yaml --profile monitoring up -d
 # Grafana → http://127.0.0.1:3000 (admin / admin)
 ```
 
