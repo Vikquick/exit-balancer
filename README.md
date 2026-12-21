@@ -1,28 +1,29 @@
 <p align="center">
-  <img src="assets/banner.jpg" alt="exit-balancer — Self-Hosted Multi-Exit Proxy & Router Gateway" width="100%">
+  <img src="assets/banner.jpg" alt="exit-balancer — Self-Hosted Multi-Exit Proxy Load Balancer & Router Gateway" width="100%">
 </p>
 
 # exit-balancer
 
-**Self-hosted multi-exit proxy & Linux router gateway in a single static Go binary — with automatic 64 KiB failover, per-destination routing, and built-in pure-Go ML.**
+**Self-hosted multi-upstream proxy load balancer & Linux gateway in a single static Go binary — with automatic 64 KiB TCP / 1st-datagram UDP failover, per-destination routing policies, zero-downtime hot-reload, and built-in pure-Go ML.**
 
-Instead of manually switching between dozens of VLESS / Trojan / VMess / Shadowsocks / Hysteria2 / WireGuard / AmneziaWG nodes, point your apps, games, bots, phones, or Linux router to **one entry** (`:20000` SOCKS5 TCP+UDP / HTTP proxy, `:20443` encrypted HTTPS Proxy over TLS, or `:20001` Linux TCP+UDP `TPROXY`/`REDIRECT`) and let `exit-balancer` pick the fastest, healthiest server for every destination.
+Instead of manually switching between dozens or hundreds of upstream proxy nodes, point your apps, scrapers, bots, workstations, or Linux gateway to **one entry** (`:20000` SOCKS5 TCP+UDP / HTTP proxy, `:20443` encrypted HTTPS Proxy over TLS, or `:20001` Linux TCP+UDP `TPROXY`/`REDIRECT`) and let `exit-balancer` continuously pick the fastest, healthiest upstream for every destination.
 
 ---
 
 ## Why `exit-balancer`?
 
-Standard proxy managers rely on round-robin or global ping tests. In practice, a server with 35 ms ping can still be throttled on YouTube, blocked by Telegram, or silently stall right after TLS `ClientHello`.
+Standard proxy managers rely on round-robin or global ping tests. In practice, an upstream node with 35 ms ping can still be rate-limited on a specific API, throttled on a CDN, or silently stall right after TLS `ClientHello`.
 
 `exit-balancer` solves this continuously from real traffic:
 
-- **Zero-drop startup failover:** Buffers up to 64 KiB of the client's opening bytes (`ClientHello` / HTTP request) until the destination's first byte arrives. If an exit stalls or drops early, it seamlessly retries another server without the client noticing.
-- **Per-destination grouping & health:** Tracks speed, TTFB, and failure rates per `(server, destination group)` rather than a single global ping. Automatically avoids servers that fail reachability checks for specific groups.
+- **Zero-drop TCP & UDP startup failover:** Buffers up to 64 KiB of the client's opening TCP bytes (`ClientHello` / HTTP request) until the destination's first byte arrives, and retains the opening UDP datagram (`2s` silence retry). If an upstream stalls or drops early, it seamlessly retries another server without the client noticing.
+- **Per-group routing policies & split-tunneling (`groups.json`):** Define per-group `mode` (`"proxy"`, `"direct"` to route local/internal domains straight from the host, or `"block"` to reject unwanted domains without dialing) and per-group country filters (`only` / `except` ISO country codes) enforced uniformly across TCP and UDP entries.
+- **Per-destination health & grouping:** Tracks speed, TTFB, and failure rates per `(server, destination group)` rather than a single global ping, automatically avoiding servers that fail reachability checks for specific groups.
 - **Built-in pure-Go ML (Pro):** Online SGD (`continuous`), stratified baselines (`levels`), and a zero-dependency **Gradient Boosted Decision Trees (`daily` GBDT)** trainer that learns directly from your local measurement journal — no Python, no PyTorch, no cloud API. Every adviser competes in shadow mode against the deterministic formula over a 7-day window and **only enters routing when it measurably beats the baseline**.
-- **Native TCP + UDP across all engines:** Full SOCKS5 `UDP ASSOCIATE` (RFC 1928) on `:20000` and per-exit ports, plus Linux **`UDP TPROXY`** on `:20001` — enabling Discord Voice, HTTP/3 (QUIC), DNS, and online games through `xray`, `awg`, and `sing-box` exits.
-- **Native Linux router mode + QUIC SNI & DNS snooping:** Built-in `TPROXY` / `REDIRECT` (`SO_ORIGINAL_DST`) listener with non-blocking TLS SNI, HTTP `Host`, and **QUIC v1/v2 Initial SNI** sniffing, plus an optional built-in **DNS forwarder (`BALANCER_DNS`)** with in-memory `IP → domain` snooping so even non-TLS games and voice flows route by domain group.
-- **Encrypted remote VPS entry (`BALANCER_AUTO_TLS`):** Optional TLS 1.2/1.3 HTTPS Proxy & SOCKS5-over-TLS inbound with mandatory fail-closed authentication for direct connections from mobile clients (Shadowrocket, Happ, Clash, Surge) and laptops.
-- **Privacy & security by design:** Zero telemetry, zero phone-home, no destination domains or credentials in logs, constant-time SHA-256 auth, strict certificate verification (`allowInsecure` is never silently enabled), non-root `scratch` container (`UID 65532`).
+- **Native TCP + UDP across all engines + Prometheus UDP telemetry:** Full SOCKS5 `UDP ASSOCIATE` (RFC 1928) on `:20000` and per-exit ports, plus Linux **`UDP TPROXY`** on `:20001` — supporting HTTP/3 (QUIC), DNS, VoIP, and real-time UDP workloads with evaluator event reporting and low-cardinality Prometheus/Grafana UDP metrics.
+- **Native Linux gateway mode + QUIC SNI & DNS snooping:** Built-in `TPROXY` / `REDIRECT` (`SO_ORIGINAL_DST`) listener with non-blocking TLS SNI, HTTP `Host`, and **QUIC v1/v2 Initial SNI** sniffing, plus an optional built-in **DNS forwarder (`BALANCER_DNS`)** with in-memory `IP → domain` snooping so non-TLS TCP/UDP flows route by domain group.
+- **Multi-user auth, encrypted TLS entry & zero-downtime hot-reload:** Supports up to 256 hashed credentials in `BALANCER_AUTO_AUTH_FILE` (full-table constant-time SHA-256 verification, per-user salted sticky sessions across roaming IPs), TLS 1.2/1.3 HTTPS Proxy / SOCKS5-over-TLS (`BALANCER_AUTO_TLS` with automatic `GetCertificate` cert rotation every 30s), and atomic all-or-nothing live reload of `groups.json`, auth files, and TLS certs via Unix `SIGHUP` or `POST /v1/reload`.
+- **Privacy & security by design:** Zero telemetry, zero phone-home, no destination domains or credentials in logs, strict certificate verification (`allowInsecure` is never silently enabled), non-root `scratch` container (`UID 65532`).
 
 ---
 
@@ -38,9 +39,9 @@ Standard proxy managers rely on round-robin or global ping tests. In practice, a
   <img src="assets/ml_dashboard.jpg" alt="exit-balancer Prometheus /metrics and ML Advisers vs Formula" width="100%">
 </p>
 
-### Transparent Linux Router Mode (`TPROXY` / `REDIRECT`)
+### Transparent Linux Gateway Mode (`TPROXY` / `REDIRECT`)
 <p align="center">
-  <img src="assets/router_tproxy.jpg" alt="Transparent Linux Router Mode TPROXY / REDIRECT" width="100%">
+  <img src="assets/router_tproxy.jpg" alt="Transparent Linux Gateway Mode TPROXY / REDIRECT" width="100%">
 </p>
 
 ---
@@ -49,9 +50,9 @@ Standard proxy managers rely on round-robin or global ping tests. In practice, a
 
 | Metric | Measured Result |
 |---|---|
-| Slim Docker image (`Xray` + `AmneziaWG`, `scratch`, UID `65532`) | **~55 MB** |
+| Slim Docker image (`scratch`, UID `65532`) | **~55 MB** |
 | Static Linux binary (`amd64` / `arm64` / `arm`) | **~39–42 MB** |
-| Production homelab pool (single subscription) | **847 working exits** across **79 servers** |
+| Production homelab pool (single feed) | **847 working exits** across **79 servers** |
 | Routing decision latency (`Choose` over 100 servers × 5,000 groups) | **215 µs median** (`798 µs` p99) |
 | Daily GBDT training on 60 full days (~600k records, pure Go) | **6.1 s**, **84 MB** peak heap |
 | Prometheus `/metrics` external dependencies | **0** (strict low cardinality) |
@@ -60,9 +61,9 @@ Standard proxy managers rely on round-robin or global ping tests. In practice, a
 
 ## Supported Protocols & Formats
 
-- **Protocols (TCP + UDP):** VLESS (TCP/RAW, WS, HTTPUpgrade, gRPC, XHTTP; TLS & REALITY), VMess (AEAD), Trojan, Shadowsocks, Hysteria2 (`salamander` + port hopping `mport`/`ports`), WireGuard, AmneziaWG, TUIC, ShadowTLS v3, AnyTLS, OpenVPN, SOCKS5, HTTP, Direct.
-- **Inbounds:** SOCKS5 (`CONNECT` + `UDP ASSOCIATE`), HTTP `CONNECT` + plain HTTP/1.1 forward proxy, TLS remote HTTPS Proxy (`BALANCER_AUTO_TLS`), Linux `TPROXY`/`REDIRECT` (TCP+UDP with TLS/HTTP/QUIC SNI sniffing), optional DNS forwarder with snooping (`BALANCER_DNS`).
-- **Import formats:** Subscription URLs, single share links, Base64 link lists, `wg-quick` (`.conf`), Amnezia (`vpn://`), Xray JSON, sing-box JSON, Clash/mihomo YAML.
+- **Upstream protocols (TCP + UDP):** SOCKS5, HTTP, Direct, WireGuard, AmneziaWG, OpenVPN, Hysteria2 (`salamander` + port hopping `mport`/`ports`), TUIC, Trojan, VMess (AEAD), Shadowsocks, VLESS, ShadowTLS v3, AnyTLS.
+- **Inbounds:** SOCKS5 (`CONNECT` + `UDP ASSOCIATE`), HTTP `CONNECT` + plain HTTP/1.1 forward proxy, TLS remote HTTPS Proxy / SOCKS5-over-TLS (`BALANCER_AUTO_TLS`), Linux `TPROXY`/`REDIRECT` (TCP+UDP with TLS/HTTP/QUIC SNI sniffing), optional DNS forwarder with snooping (`BALANCER_DNS`).
+- **Import formats:** Feed/subscription URLs, single share links, Base64 link lists, `wg-quick` (`.conf`), Xray JSON, sing-box JSON, Clash/mihomo YAML.
 
 ---
 
@@ -74,42 +75,42 @@ Standard proxy managers rely on round-robin or global ping tests. In practice, a
 git clone https://github.com/Vikquick/exit-balancer.git
 cd exit-balancer
 
-# 1. Create an admin key for managing sources
+# 1. Create an admin key for managing sources and hot-reloads
 mkdir -p deploy/secrets && chmod 700 deploy/secrets
 openssl rand -hex 32 > deploy/secrets/admin.key && chmod 600 deploy/secrets/admin.key
 
-# 2. Build & start the verified scratch container (downloads v1.1.0 binary + checks SHA256)
+# 2. Build & start the verified scratch container (downloads v1.2.0 binary + checks SHA256)
 docker compose -f deploy/compose.quickstart.yaml up -d --build
 
 # 3. Verify health & edition status
 curl -sS http://127.0.0.1:8080/healthz
 curl -sS http://127.0.0.1:8080/v1/service
 
-# 4. Add a subscription or share link
+# 4. Add an upstream proxy source
 KEY="$(cat deploy/secrets/admin.key)"
 curl -sS -X POST http://127.0.0.1:8080/v1/sources \
   -H "Authorization: Bearer ${KEY}" \
   -H "Content-Type: application/json" \
-  -d '{"kind":"subscription","url":"https://example.com/your-sub"}'
+  -d '{"kind":"subscription","url":"https://example.com/your-proxy-list"}'
 
 # 5. Route traffic through the single common entry (SOCKS5 or HTTP CONNECT)
 curl -sS --proxy socks5h://127.0.0.1:20000 https://www.cloudflare.com/cdn-cgi/trace
 ```
 
-Launch with pre-provisioned **Prometheus + Grafana** (23-panel dashboard covering pool, failover, traffic budget, and ML vs Formula MSE):
+Launch with pre-provisioned **Prometheus + Grafana** (25-panel dashboard covering pool, TCP/UDP failover, traffic budget, and ML vs Formula MSE):
 
 ```bash
 docker compose -f deploy/compose.quickstart.yaml --profile monitoring up -d --build
 # Grafana → http://127.0.0.1:3000 (admin / admin)
 ```
 
-### Option B — Standalone Static Binary (VPS / OpenWrt / Debian Router)
+### Option B — Standalone Static Binary (Linux Server / OpenWrt / Debian Gateway)
 
 Download from [Releases](https://github.com/Vikquick/exit-balancer/releases/latest) (`exit-balancer-linux-amd64`, `arm64`, or `arm`) and verify `SHA256SUMS.txt`:
 
 ```bash
-curl -fsSLO https://github.com/Vikquick/exit-balancer/releases/download/v1.1.0/exit-balancer-linux-amd64
-curl -fsSLO https://github.com/Vikquick/exit-balancer/releases/download/v1.1.0/SHA256SUMS.txt
+curl -fsSLO https://github.com/Vikquick/exit-balancer/releases/download/v1.2.0/exit-balancer-linux-amd64
+curl -fsSLO https://github.com/Vikquick/exit-balancer/releases/download/v1.2.0/SHA256SUMS.txt
 sha256sum -c --ignore-missing SHA256SUMS.txt
 chmod +x exit-balancer-linux-amd64
 
@@ -117,7 +118,7 @@ BALANCER_STATE=./state BALANCER_JOURNAL=./journal BALANCER_AUTO=:20000 \
   ./exit-balancer-linux-amd64
 ```
 
-See [deploy/README.md](deploy/README.md) for Pro activation, VPS proxy auth, router `TPROXY`/`REDIRECT`, and Grafana import instructions.
+See [deploy/README.md](deploy/README.md) for Pro activation, multi-user proxy auth, hot-reload (`SIGHUP` / `POST /v1/reload`), router `TPROXY`/`REDIRECT`, and Grafana import instructions.
 
 ---
 
@@ -128,18 +129,19 @@ See [deploy/README.md](deploy/README.md) for Pro activation, VPS proxy auth, rou
 | Capability | Community (Free) | Pro |
 |---|---|---|
 | SOCKS5 (TCP + UDP) / HTTP CONNECT & Plain HTTP entry (`:20000`) | Yes | Yes |
-| Native Linux transparent router (`TPROXY` TCP+UDP, QUIC SNI, `BALANCER_DNS`) | Yes | Yes |
-| Automatic 64 KiB startup retry & per-group health | Yes | Yes |
+| Per-group split-tunneling (`direct`, `block`, `only`/`except`) & hot-reload (`SIGHUP` / `POST /v1/reload`) | Yes | Yes |
+| Native Linux transparent gateway (`TPROXY` TCP+UDP, QUIC SNI, `BALANCER_DNS`) | Yes | Yes |
+| Automatic 64 KiB TCP & 1st-datagram UDP startup failover | Yes | Yes |
 | Working exits limit | Up to **100** | **Unlimited** |
 | Routing engine | Deterministic formula | Formula + **ML Advisers (`continuous`, `daily` GBDT, `levels`)** |
 | Admin Web UI (`BALANCER_ADMIN_LISTEN`) | — | Yes |
-| Common-entry auth (`BALANCER_AUTO_AUTH`) & Encrypted TLS entry (`BALANCER_AUTO_TLS`) | — | Yes |
-| Native Prometheus `GET /metrics` + Grafana dashboard | — | Yes |
+| Multi-user auth (`BALANCER_AUTO_AUTH_FILE`, up to 256 users + sticky affinity) & Encrypted TLS entry (`BALANCER_AUTO_TLS` with auto-reloading certs) | — | Yes |
+| Native Prometheus `GET /metrics` (TCP + UDP) + Grafana dashboard | — | Yes |
 | License verification | — | 100% offline Ed25519 (zero phone-home) |
 
 > **Get a Pro key automatically 24/7** (Telegram Stars or USDT / TON / BTC / ETH via CryptoBot): **[@exitbalancer_bot](https://t.me/exitbalancer_bot)**
 >
-> Early Bird v1.0 pricing: **$9 / month** (`450 ⭐`) · **$69 / year** (`3500 ⭐`) · **$129 Lifetime** (`6500 ⭐`).
+> Early Bird pricing: **$9 / month** (`450 ⭐`) · **$69 / year** (`3500 ⭐`) · **$129 Lifetime** (`6500 ⭐`).
 > Save the issued `EXB1...` token into `deploy/secrets/license.key`, uncomment `BALANCER_LICENSE_FILE` in `deploy/compose.quickstart.yaml`, and restart.
 
 ---

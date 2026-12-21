@@ -705,6 +705,84 @@
       ],
       "title": "Journal Drops & Evaluator Problems",
       "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 43 },
+      "id": 105,
+      "panels": [],
+      "title": "UDP & QUIC Telemetry",
+      "type": "row"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "line", "fillOpacity": 15, "lineWidth": 2 },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 44 },
+      "id": 50,
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "expr": "exit_balancer_udp_flows_active",
+          "legendFormat": "Active UDP flows",
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "expr": "rate(exit_balancer_udp_flows_total[5m])",
+          "legendFormat": "New UDP flows / s",
+          "refId": "B"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "expr": "increase(exit_balancer_udp_retries_total[5m])",
+          "legendFormat": "UDP failover retries (5m)",
+          "refId": "C"
+        }
+      ],
+      "title": "UDP Flows & Startup Failover Retries",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "${datasource}" },
+      "fieldConfig": {
+        "defaults": {
+          "custom": { "drawStyle": "line", "fillOpacity": 15, "lineWidth": 2 },
+          "unit": "Bps"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 44 },
+      "id": 51,
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "expr": "rate(exit_balancer_udp_bytes_total{kind=\"up\"}[5m])",
+          "legendFormat": "UDP upload (B/s)",
+          "refId": "A"
+        },
+        {
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "expr": "rate(exit_balancer_udp_bytes_total{kind=\"down\"}[5m])",
+          "legendFormat": "UDP download (B/s)",
+          "refId": "B"
+        }
+      ],
+      "title": "UDP Throughput (Up / Down)",
+      "type": "timeseries"
     }
   ],
   "refresh": "30s",

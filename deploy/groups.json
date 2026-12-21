@@ -1,12 +1,15 @@
 {
-  "youtube": ["youtube.com", "youtu.be", "youtube-nocookie.com", "googlevideo.com", "ytimg.com", "ggpht.com", "youtubei.googleapis.com", "youtube.googleapis.com"],
-  "tiktok": ["tiktok.com", "tiktokv.com", "tiktokv.us", "tiktokv.eu", "tiktokcdn.com", "tiktokcdn-us.com", "tiktokcdn-eu.com", "ttwstatic.com", "byteoversea.com", "ibytedtos.com", "ibyteimg.com", "muscdn.com", "musical.ly"],
-  "instagram": ["instagram.com", "cdninstagram.com", "fbcdn.net", "instagr.am", "ig.me"],
-  "vk": ["vk.com", "vk.ru", "vk.me", "vk.cc", "vkvideo.ru", "userapi.com", "vkuser.net", "vkuservideo.net", "vkuservideo.com", "vkuseraudio.net", "vk-cdn.net", "mycdn.me", "okcdn.ru"],
-  "x": ["x.com", "twitter.com", "t.co", "twimg.com", "twttr.com", "pscp.tv", "periscope.tv"],
-  "telegram": {
-    "suffixes": ["telegram.org", "t.me", "telegram.me", "telegram.dog", "telesco.pe", "tg.dev", "telegra.ph", "graph.org", "cdn-telegram.org", "telegram-cdn.org", "tdesktop.com", "telegram.space"],
-    "nets": ["91.108.56.0/22", "91.108.4.0/22", "91.108.8.0/22", "91.108.16.0/22", "91.108.12.0/22", "149.154.160.0/20", "91.105.192.0/23", "91.108.20.0/22", "185.76.151.0/24", "95.161.64.0/20", "2001:b28:f23d::/48", "2001:b28:f23f::/48", "2001:67c:4e8::/48", "2001:b28:f23c::/48", "2a0a:f280::/32"],
-    "check": "https://api.telegram.org/"
-  }
+  "local": {
+    "suffixes": ["corp.internal", "lan"],
+    "mode": "direct"
+  },
+  "telemetry": {
+    "suffixes": ["metrics.example", "ads.example"],
+    "mode": "block"
+  },
+  "eu_api": {
+    "suffixes": ["api.example"],
+    "only": ["DE", "NL"]
+  },
+  "cdn": ["cloudflare.com", "fastly.net", "akamai.net"]
 }

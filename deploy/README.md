@@ -10,7 +10,7 @@ openssl rand -hex 32 > deploy/secrets/admin.key
 chmod 644 deploy/secrets/admin.key
 ```
 
-2. Build & start `exit-balancer` (automatically downloads the official `v1.0.0` binary for your CPU architecture and verifies `SHA256SUMS.txt`):
+2. Build & start `exit-balancer` (automatically downloads the official `v1.2.0` binary for your CPU architecture and verifies `SHA256SUMS.txt`):
 
 ```bash
 docker compose -f deploy/compose.quickstart.yaml up -d --build
@@ -43,7 +43,7 @@ curl -sS --proxy socks5h://127.0.0.1:20000 https://www.cloudflare.com/cdn-cgi/tr
 
 1. Get an offline Ed25519 Pro license key (`EXB1...`) 24/7 via [@exitbalancer_bot](https://t.me/exitbalancer_bot).
 2. Save the key to `deploy/secrets/license.key`.
-3. *(Optional, recommended for public VPS)* Create `deploy/secrets/auto.auth` with `username:password` to protect `:20000` with constant-time SOCKS5 RFC 1929 / HTTP 407 auth.
+3. *(Optional, recommended for public VPS)* Create `deploy/secrets/auto.auth` with one or more `username:password` lines (up to 256 users; blank lines and `#` comments supported) to protect `:20000` and `:20443` with constant-time SOCKS5 RFC 1929 / HTTP 407 authentication and per-user sticky exit affinity.
 4. Uncomment the Pro lines in `deploy/compose.quickstart.yaml`:
    - `BALANCER_LICENSE_FILE: "/run/secrets/license.key"`
    - `BALANCER_ADMIN_LISTEN: ":8081"`
@@ -60,14 +60,30 @@ docker compose -f deploy/compose.quickstart.yaml up -d
 docker compose -f deploy/compose.quickstart.yaml --profile monitoring up -d --build
 ```
 
-- **Grafana:** `http://127.0.0.1:3000` (`admin` / `admin`) — the 23-panel **exit-balancer** dashboard loads automatically on the home screen.
+- **Grafana:** `http://127.0.0.1:3000` (`admin` / `admin`) — the 25-panel **exit-balancer** dashboard (including TCP + UDP/QUIC telemetry and ML vs Formula MSE) loads automatically on the home screen.
 - **Prometheus:** `http://127.0.0.1:9090` scraping `GET /metrics` every 15s.
 
 To import into an existing Grafana instance, upload [grafana/exit-balancer-dashboard.json](grafana/exit-balancer-dashboard.json) (`Dashboards → New → Import`).
 
-## 4. Transparent Linux Router Mode (`BALANCER_TRANSPARENT`)
+## 4. Zero-Downtime Hot Reload (`SIGHUP` / `POST /v1/reload`)
 
-Download the static binary for your router (`arm64` for GL.iNet Flint 2 / NanoPi / Raspberry Pi, `amd64` for x86 OpenWrt/Debian, `arm` for ARMv7) and run with `BALANCER_TRANSPARENT=:20001`:
+You can update `groups.json` (per-group `mode: "direct" | "block" | "proxy"` and `only`/`except` country filters), `BALANCER_AUTO_AUTH_FILE` users, and `BALANCER_AUTO_TLS` certificates without dropping active connections:
+
+```bash
+# Via HTTP API (requires admin key)
+KEY="$(cat deploy/secrets/admin.key)"
+curl -sS -X POST http://127.0.0.1:8080/v1/reload \
+  -H "Authorization: Bearer ${KEY}"
+
+# Or send SIGHUP directly to the container / process
+docker compose -f deploy/compose.quickstart.yaml kill -s HUP balancer
+```
+
+Reloads are atomic all-or-nothing: if any file is malformed, `exit-balancer` returns HTTP `400` and keeps the previous settings active. TLS certificates on `BALANCER_AUTO_TLS` are also polled automatically every 30 seconds for seamless Let's Encrypt renewals.
+
+## 5. Transparent Linux Gateway Mode (`BALANCER_TRANSPARENT`)
+
+Download the static binary for your Linux gateway (`arm64` for ARM64 routers/SBCs, `amd64` for x86 OpenWrt/Debian, `arm` for ARMv7) and run with `BALANCER_TRANSPARENT=:20001`:
 
 ```bash
 BALANCER_STATE=/var/lib/balancer \
@@ -78,4 +94,4 @@ BALANCER_TRANSPARENT=:20001 \
   ./exit-balancer-linux-arm64
 ```
 
-Then redirect LAN TCP traffic with `iptables` (`REDIRECT --to-ports 20001`) or `nftables` (`tproxy to :20001`). `exit-balancer` sniffs TLS SNI / HTTP `Host` non-blockingly (up to 200 ms) so per-domain groups and ML routing work transparently for every device on your LAN.
+Redirect LAN TCP/UDP traffic with `iptables` (`REDIRECT --to-ports 20001` / `TPROXY --on-port 20001`) or `nftables` (`tproxy to :20001`). `exit-balancer` sniffs TLS SNI, HTTP `Host`, and QUIC Initial SNI non-blockingly (up to 200 ms), and optional `BALANCER_DNS` provides in-memory `IP → domain` snooping so per-domain routing policies and ML routing work transparently across TCP and UDP flows.
