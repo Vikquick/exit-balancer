@@ -25,7 +25,7 @@ services:
       BALANCER_API: ":8080"
       BALANCER_LISTEN_HOST: "0.0.0.0"
       BALANCER_PROXY_HOST: "${BALANCER_PROXY_HOST:-127.0.0.1}"
-      BALANCER_PORTS: "21001-21500"
+      BALANCER_PORTS: "21001-29999"
       BALANCER_STATE: "/var/lib/balancer"
       BALANCER_JOURNAL: "/var/lib/balancer-journal"
       BALANCER_JOURNAL_MB: "${BALANCER_JOURNAL_MB:-200}"
