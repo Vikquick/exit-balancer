@@ -1,0 +1,65 @@
+# Hardened systemd unit for standalone Linux / VPS / router deployments.
+#
+# Quick setup:
+#   sudo useradd --system --no-create-home --shell /usr/sbin/nologin exit-balancer
+#   sudo install -m 0755 exit-balancer-linux-amd64 /usr/local/bin/exit-balancer
+#   sudo mkdir -p /etc/exit-balancer /var/lib/exit-balancer /var/lib/exit-balancer-journal
+#   sudo chown -R exit-balancer:exit-balancer /var/lib/exit-balancer /var/lib/exit-balancer-journal
+#   sudo chmod 0700 /var/lib/exit-balancer /var/lib/exit-balancer-journal
+#   sudo cp deploy/groups.json /etc/exit-balancer/groups.json
+#   sudo sh -c 'umask 077 && openssl rand -hex 32 > /etc/exit-balancer/admin.key && chown exit-balancer:exit-balancer /etc/exit-balancer/admin.key'
+#   sudo cp deploy/exit-balancer.service /etc/systemd/system/exit-balancer.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now exit-balancer
+#
+# Zero-downtime hot reload (groups.json, auto.auth, TLS certs):
+#   sudo systemctl reload exit-balancer
+
+[Unit]
+Description=exit-balancer multi-upstream proxy load balancer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=exit-balancer
+Group=exit-balancer
+
+Environment=BALANCER_API=127.0.0.1:8080
+Environment=BALANCER_LISTEN_HOST=127.0.0.1
+Environment=BALANCER_PROXY_HOST=127.0.0.1
+Environment=BALANCER_PORTS=21001-29999
+Environment=BALANCER_STATE=/var/lib/exit-balancer
+Environment=BALANCER_JOURNAL=/var/lib/exit-balancer-journal
+Environment=BALANCER_JOURNAL_MB=200
+Environment=BALANCER_GROUPS=/etc/exit-balancer/groups.json
+Environment=BALANCER_ADMIN_KEY_FILE=/etc/exit-balancer/admin.key
+Environment=BALANCER_AUTO=127.0.0.1:20000
+Environment=BALANCER_EVALUATOR=on
+Environment=BALANCER_ENGINES=xray,awg
+Environment=BALANCER_OPEN_MAX=8
+Environment=GOMEMLIMIT=700MiB
+
+# Optional override file for Pro license, multi-user auth, TLS entry, TPROXY, or DNS:
+EnvironmentFile=-/etc/exit-balancer/env
+
+ExecStart=/usr/local/bin/exit-balancer
+ExecReload=/bin/kill -HUP $MAINPID
+
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=50
+LimitNOFILE=65536
+
+# Hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/exit-balancer /var/lib/exit-balancer-journal
+
+# Uncomment for Linux TPROXY transparent gateway mode (BALANCER_TRANSPARENT=:20001):
+# AmbientCapabilities=CAP_NET_ADMIN
+# CapabilityBoundingSet=CAP_NET_ADMIN
+
+[Install]
+WantedBy=multi-user.target

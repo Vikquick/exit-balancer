@@ -2,12 +2,14 @@
 
 ## 1. Quick Start (Docker Compose)
 
-1. Create the secrets directory and an admin key (note: the container runs as non-root UID `65532`; make secret files readable by `65532` or `0644` inside a `0700` host directory if needed):
+1. Create the secrets directory and an admin key (note: the container runs as non-root **UID `65532`**, so files in `deploy/secrets` must be readable by `65532`):
 
 ```bash
 mkdir -p deploy/secrets
 openssl rand -hex 32 > deploy/secrets/admin.key
-chmod 644 deploy/secrets/admin.key
+chmod 755 deploy/secrets && chmod 644 deploy/secrets/admin.key
+# Optional hardening on multi-user Linux servers (keeps files unreadable to other local users):
+# sudo chgrp -R 65532 deploy/secrets && chmod 750 deploy/secrets && chmod 640 deploy/secrets/*
 ```
 
 2. Start `exit-balancer` (pulls the official multi-arch `ghcr.io/vikquick/exit-balancer:v1.2.0` `scratch` image for `amd64`, `arm64`, or `arm/v7` — built automatically from the verified Release binary + `SHA256SUMS.txt`):
@@ -33,11 +35,13 @@ curl -sS -X POST http://127.0.0.1:8080/v1/sources \
   -d '{"kind":"subscription","url":"https://example.com/sub"}'
 ```
 
-5. Test the common entry (`:20000`, supports both SOCKS5 and HTTP CONNECT):
+5. Test the common entry (`:20000`, supports SOCKS5 TCP+UDP and HTTP CONNECT):
 
 ```bash
 curl -sS --proxy socks5h://127.0.0.1:20000 https://www.cloudflare.com/cdn-cgi/trace
 ```
+
+> **Note on SOCKS5 UDP (`UDP ASSOCIATE`) in Docker:** RFC 1928 allocates an ephemeral UDP relay port per session. Other containers on the same Docker network can use UDP out of the box; to use SOCKS5 UDP from the host machine, run with `network_mode: host` or use the standalone static binary ([`exit-balancer.service`](exit-balancer.service)).
 
 ## 2. Activating Pro Edition
 
@@ -60,7 +64,7 @@ docker compose -f deploy/compose.quickstart.yaml up -d
 docker compose -f deploy/compose.quickstart.yaml --profile monitoring up -d
 ```
 
-- **Grafana:** `http://127.0.0.1:3000` (`admin` / `admin`) — the 25-panel **exit-balancer** dashboard (including TCP + UDP/QUIC telemetry and ML vs Formula MSE) loads automatically on the home screen.
+- **Grafana:** `http://127.0.0.1:3000` (`admin` / `admin` — override via `GRAFANA_USER` / `GRAFANA_PASSWORD` before exposing beyond localhost) — the 25-panel **exit-balancer** dashboard (including TCP + UDP/QUIC telemetry and ML vs Formula MSE) loads automatically on the home screen.
 - **Prometheus:** `http://127.0.0.1:9090` scraping `GET /metrics` every 15s.
 
 To import into an existing Grafana instance, upload [grafana/exit-balancer-dashboard.json](grafana/exit-balancer-dashboard.json) (`Dashboards → New → Import`).
@@ -81,9 +85,11 @@ docker compose -f deploy/compose.quickstart.yaml kill -s HUP balancer
 
 Reloads are atomic all-or-nothing: if any file is malformed, `exit-balancer` returns HTTP `400` and keeps the previous settings active. TLS certificates on `BALANCER_AUTO_TLS` are also polled automatically every 30 seconds for seamless Let's Encrypt renewals.
 
-## 5. Transparent Linux Gateway Mode (`BALANCER_TRANSPARENT`)
+## 5. Standalone Linux / systemd & Transparent Gateway Mode (`BALANCER_TRANSPARENT`)
 
-Download the static binary for your Linux gateway (`arm64` for ARM64 routers/SBCs, `amd64` for x86 OpenWrt/Debian, `arm` for ARMv7) and run with `BALANCER_TRANSPARENT=:20001`:
+For VPS or Linux router deployments without Docker, use the hardened systemd unit [`deploy/exit-balancer.service`](exit-balancer.service) (runs as a dedicated unprivileged `exit-balancer` user with `systemctl reload exit-balancer` mapped to `SIGHUP` hot-reload).
+
+For transparent LAN routing on a Linux gateway (`arm64` for ARM64 routers/SBCs, `amd64` for x86 OpenWrt/Debian, `arm` for ARMv7), enable `BALANCER_TRANSPARENT=:20001` (and `CAP_NET_ADMIN` for `TPROXY`):
 
 ```bash
 BALANCER_STATE=/var/lib/balancer \

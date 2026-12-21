@@ -75,9 +75,12 @@ Standard proxy managers rely on round-robin or global ping tests. In practice, a
 git clone https://github.com/Vikquick/exit-balancer.git
 cd exit-balancer
 
-# 1. Create an admin key for managing sources and hot-reloads
-mkdir -p deploy/secrets && chmod 700 deploy/secrets
-openssl rand -hex 32 > deploy/secrets/admin.key && chmod 600 deploy/secrets/admin.key
+# 1. Create an admin key readable by container UID 65532
+mkdir -p deploy/secrets
+openssl rand -hex 32 > deploy/secrets/admin.key
+chmod 755 deploy/secrets && chmod 644 deploy/secrets/admin.key
+# Multi-user server hardening (optional):
+# sudo chgrp -R 65532 deploy/secrets && chmod 750 deploy/secrets && chmod 640 deploy/secrets/*
 
 # 2. Start the official multi-arch scratch image from GHCR (amd64 / arm64 / arm/v7)
 docker compose -f deploy/compose.quickstart.yaml up -d
@@ -118,7 +121,9 @@ BALANCER_STATE=./state BALANCER_JOURNAL=./journal BALANCER_AUTO=:20000 \
   ./exit-balancer-linux-amd64
 ```
 
-See [deploy/README.md](deploy/README.md) for Pro activation, multi-user proxy auth, hot-reload (`SIGHUP` / `POST /v1/reload`), router `TPROXY`/`REDIRECT`, and Grafana import instructions.
+See [deploy/README.md](deploy/README.md) for Pro activation, multi-user proxy auth, hot-reload (`SIGHUP` / `POST /v1/reload`), hardened systemd unit ([`deploy/exit-balancer.service`](deploy/exit-balancer.service)), router `TPROXY`/`REDIRECT`, and Grafana import instructions.
+
+For security architecture, zero-telemetry guarantees, checksum verification, and vulnerability reporting, see [SECURITY.md](SECURITY.md).
 
 ---
 
