@@ -17,7 +17,7 @@ services:
       context: .
       dockerfile: Dockerfile.release
       args:
-        VERSION: "${BALANCER_VERSION:-v1.0.0}"
+        VERSION: "${BALANCER_VERSION:-v1.1.0}"
     restart: unless-stopped
     stop_grace_period: 50s
     mem_limit: 1024m
@@ -39,10 +39,18 @@ services:
       # Admin key for managing sources (create ./secrets/admin.key with chmod 600):
       BALANCER_ADMIN_KEY_FILE: "/run/secrets/admin.key"
 
+      # --- Optional Router DNS snooping (bind to localhost/LAN only) ---
+      # BALANCER_DNS: "127.0.0.1:20053"
+      # BALANCER_DNS_UPSTREAM: "1.1.1.1:53,8.8.8.8:53"
+
       # --- Pro features (uncomment after placing your EXB1 key in ./secrets/license.key) ---
       # BALANCER_LICENSE_FILE: "/run/secrets/license.key"
       # BALANCER_ADMIN_LISTEN: ":8081"
       # BALANCER_AUTO_AUTH_FILE: "/run/secrets/auto.auth"
+      # --- Encrypted remote HTTPS Proxy / SOCKS5-over-TLS (requires BALANCER_AUTO_AUTH_FILE + Pro) ---
+      # BALANCER_AUTO_TLS: ":20443"
+      # BALANCER_AUTO_TLS_CERT: "/run/secrets/tls.crt"
+      # BALANCER_AUTO_TLS_KEY: "/run/secrets/tls.key"
 
       GOMEMLIMIT: "700MiB"
     healthcheck:

@@ -1,7 +1,7 @@
 # Wraps the official exit-balancer GitHub Release binary into a minimal scratch image
 # (UID 65532, CA certificates, SHA256 verification at build time).
 FROM alpine:3.21 AS fetch
-ARG VERSION=v1.0.0
+ARG VERSION=v1.1.0
 ARG TARGETARCH
 RUN apk add --no-cache curl ca-certificates \
 	&& ARCH="${TARGETARCH:-amd64}" \

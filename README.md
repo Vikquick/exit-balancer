@@ -6,7 +6,7 @@
 
 **Self-hosted multi-exit proxy & Linux router gateway in a single static Go binary — with automatic 64 KiB failover, per-destination routing, and built-in pure-Go ML.**
 
-Instead of manually switching between dozens of VLESS / Trojan / VMess / Shadowsocks / Hysteria2 / WireGuard / AmneziaWG nodes, point your apps, bots, or Linux router to **one local address** (`:20000` SOCKS5 / HTTP CONNECT, or `:20001` Linux `TPROXY`/`REDIRECT`) and let `exit-balancer` pick the fastest, healthiest server for every destination.
+Instead of manually switching between dozens of VLESS / Trojan / VMess / Shadowsocks / Hysteria2 / WireGuard / AmneziaWG nodes, point your apps, games, bots, phones, or Linux router to **one entry** (`:20000` SOCKS5 TCP+UDP / HTTP proxy, `:20443` encrypted HTTPS Proxy over TLS, or `:20001` Linux TCP+UDP `TPROXY`/`REDIRECT`) and let `exit-balancer` pick the fastest, healthiest server for every destination.
 
 ---
 
@@ -19,7 +19,9 @@ Standard proxy managers rely on round-robin or global ping tests. In practice, a
 - **Zero-drop startup failover:** Buffers up to 64 KiB of the client's opening bytes (`ClientHello` / HTTP request) until the destination's first byte arrives. If an exit stalls or drops early, it seamlessly retries another server without the client noticing.
 - **Per-destination grouping & health:** Tracks speed, TTFB, and failure rates per `(server, destination group)` rather than a single global ping. Automatically avoids servers that fail reachability checks for specific groups.
 - **Built-in pure-Go ML (Pro):** Online SGD (`continuous`), stratified baselines (`levels`), and a zero-dependency **Gradient Boosted Decision Trees (`daily` GBDT)** trainer that learns directly from your local measurement journal — no Python, no PyTorch, no cloud API. Every adviser competes in shadow mode against the deterministic formula over a 7-day window and **only enters routing when it measurably beats the baseline**.
-- **Native Linux router mode:** Built-in `TPROXY` / `REDIRECT` (`SO_ORIGINAL_DST`) listener with non-blocking TLS SNI & HTTP `Host` sniffing so OpenWrt / Keenetic / Debian gateways can route whole LANs by domain without extra proxy hops.
+- **Native TCP + UDP across all engines:** Full SOCKS5 `UDP ASSOCIATE` (RFC 1928) on `:20000` and per-exit ports, plus Linux **`UDP TPROXY`** on `:20001` — enabling Discord Voice, HTTP/3 (QUIC), DNS, and online games through `xray`, `awg`, and `sing-box` exits.
+- **Native Linux router mode + QUIC SNI & DNS snooping:** Built-in `TPROXY` / `REDIRECT` (`SO_ORIGINAL_DST`) listener with non-blocking TLS SNI, HTTP `Host`, and **QUIC v1/v2 Initial SNI** sniffing, plus an optional built-in **DNS forwarder (`BALANCER_DNS`)** with in-memory `IP → domain` snooping so even non-TLS games and voice flows route by domain group.
+- **Encrypted remote VPS entry (`BALANCER_AUTO_TLS`):** Optional TLS 1.2/1.3 HTTPS Proxy & SOCKS5-over-TLS inbound with mandatory fail-closed authentication for direct connections from mobile clients (Shadowrocket, Happ, Clash, Surge) and laptops.
 - **Privacy & security by design:** Zero telemetry, zero phone-home, no destination domains or credentials in logs, constant-time SHA-256 auth, strict certificate verification (`allowInsecure` is never silently enabled), non-root `scratch` container (`UID 65532`).
 
 ---
@@ -58,7 +60,8 @@ Standard proxy managers rely on round-robin or global ping tests. In practice, a
 
 ## Supported Protocols & Formats
 
-- **Protocols:** VLESS (TCP/RAW, WS, HTTPUpgrade, gRPC, XHTTP; TLS & REALITY), VMess (AEAD), Trojan, Shadowsocks, Hysteria2 (`salamander`), WireGuard, AmneziaWG, SOCKS5, HTTP, Direct.
+- **Protocols (TCP + UDP):** VLESS (TCP/RAW, WS, HTTPUpgrade, gRPC, XHTTP; TLS & REALITY), VMess (AEAD), Trojan, Shadowsocks, Hysteria2 (`salamander` + port hopping `mport`/`ports`), WireGuard, AmneziaWG, TUIC, ShadowTLS v3, AnyTLS, OpenVPN, SOCKS5, HTTP, Direct.
+- **Inbounds:** SOCKS5 (`CONNECT` + `UDP ASSOCIATE`), HTTP `CONNECT` + plain HTTP/1.1 forward proxy, TLS remote HTTPS Proxy (`BALANCER_AUTO_TLS`), Linux `TPROXY`/`REDIRECT` (TCP+UDP with TLS/HTTP/QUIC SNI sniffing), optional DNS forwarder with snooping (`BALANCER_DNS`).
 - **Import formats:** Subscription URLs, single share links, Base64 link lists, `wg-quick` (`.conf`), Amnezia (`vpn://`), Xray JSON, sing-box JSON, Clash/mihomo YAML.
 
 ---
@@ -75,7 +78,7 @@ cd exit-balancer
 mkdir -p deploy/secrets && chmod 700 deploy/secrets
 openssl rand -hex 32 > deploy/secrets/admin.key && chmod 600 deploy/secrets/admin.key
 
-# 2. Build & start the verified scratch container (downloads v1.0.0 binary + checks SHA256)
+# 2. Build & start the verified scratch container (downloads v1.1.0 binary + checks SHA256)
 docker compose -f deploy/compose.quickstart.yaml up -d --build
 
 # 3. Verify health & edition status
@@ -105,8 +108,8 @@ docker compose -f deploy/compose.quickstart.yaml --profile monitoring up -d --bu
 Download from [Releases](https://github.com/Vikquick/exit-balancer/releases/latest) (`exit-balancer-linux-amd64`, `arm64`, or `arm`) and verify `SHA256SUMS.txt`:
 
 ```bash
-curl -fsSLO https://github.com/Vikquick/exit-balancer/releases/download/v1.0.0/exit-balancer-linux-amd64
-curl -fsSLO https://github.com/Vikquick/exit-balancer/releases/download/v1.0.0/SHA256SUMS.txt
+curl -fsSLO https://github.com/Vikquick/exit-balancer/releases/download/v1.1.0/exit-balancer-linux-amd64
+curl -fsSLO https://github.com/Vikquick/exit-balancer/releases/download/v1.1.0/SHA256SUMS.txt
 sha256sum -c --ignore-missing SHA256SUMS.txt
 chmod +x exit-balancer-linux-amd64
 
@@ -124,13 +127,13 @@ See [deploy/README.md](deploy/README.md) for Pro activation, VPS proxy auth, rou
 
 | Capability | Community (Free) | Pro |
 |---|---|---|
-| SOCKS5 / HTTP CONNECT common entry (`:20000`) | Yes | Yes |
-| Native Linux transparent router mode (`TPROXY`/`REDIRECT`) | Yes | Yes |
+| SOCKS5 (TCP + UDP) / HTTP CONNECT & Plain HTTP entry (`:20000`) | Yes | Yes |
+| Native Linux transparent router (`TPROXY` TCP+UDP, QUIC SNI, `BALANCER_DNS`) | Yes | Yes |
 | Automatic 64 KiB startup retry & per-group health | Yes | Yes |
 | Working exits limit | Up to **100** | **Unlimited** |
 | Routing engine | Deterministic formula | Formula + **ML Advisers (`continuous`, `daily` GBDT, `levels`)** |
 | Admin Web UI (`BALANCER_ADMIN_LISTEN`) | — | Yes |
-| Common-entry auth (`BALANCER_AUTO_AUTH` / RFC 1929 / HTTP 407) | — | Yes |
+| Common-entry auth (`BALANCER_AUTO_AUTH`) & Encrypted TLS entry (`BALANCER_AUTO_TLS`) | — | Yes |
 | Native Prometheus `GET /metrics` + Grafana dashboard | — | Yes |
 | License verification | — | 100% offline Ed25519 (zero phone-home) |
 
