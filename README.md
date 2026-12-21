@@ -24,6 +24,25 @@ Standard proxy managers rely on round-robin or global ping tests. In practice, a
 
 ---
 
+## How It Works Visually
+
+### Zero-Drop 64 KiB Startup Failover
+<p align="center">
+  <img src="assets/failover.jpg" alt="Zero-Drop 64 KiB Startup Failover" width="100%">
+</p>
+
+### Built-In Pure-Go ML Advisers & Grafana Observability (Pro)
+<p align="center">
+  <img src="assets/ml_dashboard.jpg" alt="exit-balancer Prometheus /metrics and ML Advisers vs Formula" width="100%">
+</p>
+
+### Transparent Linux Router Mode (`TPROXY` / `REDIRECT`)
+<p align="center">
+  <img src="assets/router_tproxy.jpg" alt="Transparent Linux Router Mode TPROXY / REDIRECT" width="100%">
+</p>
+
+---
+
 ## Real Numbers (Measured in Production & 60-Day Benchmarks)
 
 | Metric | Measured Result |
