@@ -33,6 +33,7 @@ Environment=BALANCER_JOURNAL=/var/lib/exit-balancer-journal
 Environment=BALANCER_JOURNAL_MB=200
 Environment=BALANCER_GROUPS=/etc/exit-balancer/groups.json
 Environment=BALANCER_ADMIN_KEY_FILE=/etc/exit-balancer/admin.key
+Environment=BALANCER_ADMIN_LISTEN=127.0.0.1:8081
 Environment=BALANCER_AUTO=127.0.0.1:20000
 Environment=BALANCER_EVALUATOR=on
 Environment=BALANCER_ENGINES=xray,awg

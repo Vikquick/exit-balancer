@@ -19,7 +19,7 @@ name: exit-balancer
 
 services:
   balancer:
-    image: "ghcr.io/vikquick/exit-balancer:${BALANCER_VERSION:-v1.2.0}"
+    image: "ghcr.io/vikquick/exit-balancer:${BALANCER_VERSION:-v1.2.1}"
     restart: unless-stopped
     stop_grace_period: 50s
     mem_limit: 1024m
@@ -38,16 +38,18 @@ services:
       BALANCER_OPEN_MAX: "8"
       BALANCER_BACKGROUND_MB: "${BALANCER_BACKGROUND_MB:-500}"
       BALANCER_AUTO: ":20000"
-      # Admin key for managing sources (must be readable by container UID 65532):
+      # Admin key for Web UI & API (must be readable by container UID 65532):
       BALANCER_ADMIN_KEY_FILE: "/run/secrets/admin.key"
+      # Multilingual Admin Web UI (free in Community & Pro; bound to 127.0.0.1:8081 only):
+      BALANCER_ADMIN_LISTEN: ":8081"
 
       # --- Optional Router DNS snooping (bind to localhost/LAN only) ---
       # BALANCER_DNS: "127.0.0.1:20053"
       # BALANCER_DNS_UPSTREAM: "1.1.1.1:53,8.8.8.8:53"
 
-      # --- Pro features (uncomment after placing your EXB1 key in ./secrets/license.key) ---
+      # --- Pro features (activate EXB1 key in 1 click inside http://127.0.0.1:8081/ -> Status & License,
+      #     or mount a key file below) ---
       # BALANCER_LICENSE_FILE: "/run/secrets/license.key"
-      # BALANCER_ADMIN_LISTEN: ":8081"
       # Multi-user proxy auth (up to 256 user:pass lines, hot-reloadable via SIGHUP or POST /v1/reload):
       # BALANCER_AUTO_AUTH_FILE: "/run/secrets/auto.auth"
       # --- Encrypted remote HTTPS Proxy / SOCKS5-over-TLS (auto-reloads certs every 30s; requires auth + Pro) ---

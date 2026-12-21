@@ -12,20 +12,20 @@ chmod 755 deploy/secrets && chmod 644 deploy/secrets/admin.key
 # sudo chgrp -R 65532 deploy/secrets && chmod 750 deploy/secrets && chmod 640 deploy/secrets/*
 ```
 
-2. Start `exit-balancer` (pulls the official multi-arch `ghcr.io/vikquick/exit-balancer:v1.2.0` `scratch` image for `amd64`, `arm64`, or `arm/v7` — built automatically from the verified Release binary + `SHA256SUMS.txt`):
+2. Start `exit-balancer` (pulls the official multi-arch `ghcr.io/vikquick/exit-balancer:v1.2.1` `scratch` image for `amd64`, `arm64`, or `arm/v7` — built automatically from the verified Release binary + `SHA256SUMS.txt`):
 
 ```bash
 docker compose -f deploy/compose.quickstart.yaml up -d
 ```
 
-3. Verify status:
+3. Open the **Admin Web UI** (included free in Community & Pro, 9 languages with English default) at **`http://127.0.0.1:8081/`**, sign in with `deploy/secrets/admin.key`, and add your upstream sources (subscription URL, pasted links, WireGuard/OpenVPN `.conf`, Clash/Xray/sing-box) — or use the CLI:
 
 ```bash
 curl -sS http://127.0.0.1:8080/healthz
 curl -sS http://127.0.0.1:8080/v1/service
 ```
 
-4. Add your first subscription or share link:
+4. *(CLI alternative)* Add your first subscription or share link via API:
 
 ```bash
 KEY="$(cat deploy/secrets/admin.key)"
@@ -46,9 +46,13 @@ curl -sS --proxy socks5h://127.0.0.1:20000 https://www.cloudflare.com/cdn-cgi/tr
 ## 2. Activating Pro Edition
 
 1. Get a **free 7-day Pro trial** or offline Ed25519 Pro license key (`EXB1...`) 24/7 via [@exitbalancer_bot](https://t.me/exitbalancer_bot) ($1 / month, $8 / year, or $15 Lifetime via Telegram Stars / CryptoBot).
-2. Save the key to `deploy/secrets/license.key`.
-3. *(Optional, recommended for public VPS)* Create `deploy/secrets/auto.auth` with one or more `username:password` lines (up to 256 users; blank lines and `#` comments supported) to protect `:20000` and `:20443` with constant-time SOCKS5 RFC 1929 / HTTP 407 authentication and per-user sticky exit affinity.
-4. Make the new secret files readable by container **UID `65532`**:
+2. **Option A — 1-click activation in the Admin Web UI (easiest):**
+   - Open **`http://127.0.0.1:8081/`** → **Status & License** (for remote servers, tunnel securely via `ssh -N -L 8081:127.0.0.1:8081 user@your-server`).
+   - Paste your `EXB1...` key and click **Activate key**.
+   - The key is verified offline and saved automatically to `/var/lib/balancer/license.key` (`0600`) inside the state volume — surviving restarts and upgrades without editing compose files. Working exit limits and `/metrics` unlock immediately; restart once to start ML advisers and Pro proxy auth.
+3. **Option B — Key file (`deploy/secrets/license.key`) + optional multi-user auth (`auto.auth`):**
+   - Save the key to `deploy/secrets/license.key` and optionally create `deploy/secrets/auto.auth` with one or more `username:password` lines (up to 256 users; blank lines and `#` comments supported).
+   - Make the secret files readable by container **UID `65532`**:
 
 ```bash
 chmod 644 deploy/secrets/license.key deploy/secrets/auto.auth
@@ -56,20 +60,10 @@ chmod 644 deploy/secrets/license.key deploy/secrets/auto.auth
 # sudo chgrp 65532 deploy/secrets/license.key deploy/secrets/auto.auth && chmod 640 deploy/secrets/license.key deploy/secrets/auto.auth
 ```
 
-5. Uncomment the Pro lines in `deploy/compose.quickstart.yaml`:
-   - `BALANCER_LICENSE_FILE: "/run/secrets/license.key"`
-   - `BALANCER_ADMIN_LISTEN: ":8081"`
-   - `BALANCER_AUTO_AUTH_FILE: "/run/secrets/auto.auth"`
-6. Restart:
+   - Uncomment `BALANCER_LICENSE_FILE` / `BALANCER_AUTO_AUTH_FILE` in `deploy/compose.quickstart.yaml` and restart:
 
 ```bash
 docker compose -f deploy/compose.quickstart.yaml up -d
-```
-
-7. Open the **Admin Web UI** at **`http://127.0.0.1:8081/`** and sign in with the key from `deploy/secrets/admin.key`. For a remote server, forward the port securely over SSH instead of exposing `:8081` publicly:
-
-```bash
-ssh -N -L 8081:127.0.0.1:8081 user@your-server
 ```
 
 ## 3. Prometheus + Grafana (One Command)
@@ -164,5 +158,5 @@ docker compose -f deploy/compose.quickstart.yaml up -d
 
 ```bash
 # Preserves /etc/exit-balancer/{admin.key,groups.json,env} and /var/lib/exit-balancer:
-VERSION=v1.2.0 curl -fsSL https://raw.githubusercontent.com/Vikquick/exit-balancer/main/deploy/install.sh | sudo -E bash
+VERSION=v1.2.1 curl -fsSL https://raw.githubusercontent.com/Vikquick/exit-balancer/main/deploy/install.sh | sudo -E bash
 ```

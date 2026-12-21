@@ -3,14 +3,14 @@
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/Vikquick/exit-balancer/main/deploy/install.sh | sudo bash
-#   VERSION=v1.2.0 curl -fsSL https://raw.githubusercontent.com/Vikquick/exit-balancer/main/deploy/install.sh | sudo -E bash
+#   VERSION=v1.2.1 curl -fsSL https://raw.githubusercontent.com/Vikquick/exit-balancer/main/deploy/install.sh | sudo -E bash
 #
 # Re-running upgrades /usr/local/bin/exit-balancer while preserving existing
 # /etc/exit-balancer/{admin.key,groups.json,env} and /var/lib/exit-balancer.
 set -euo pipefail
 
 REPO="Vikquick/exit-balancer"
-VERSION="${VERSION:-v1.2.0}"
+VERSION="${VERSION:-v1.2.1}"
 BIN_PATH="/usr/local/bin/exit-balancer"
 ETC_DIR="/etc/exit-balancer"
 STATE_DIR="/var/lib/exit-balancer"
@@ -104,9 +104,8 @@ if [ ! -f "${ETC_DIR}/env" ]; then
 # Uncomment and reload/restart the service after editing:
 #   sudo systemctl restart exit-balancer
 #
-# Pro license & Admin Web UI (http://127.0.0.1:8081/):
+# Pro license (or activate in 1 click inside http://127.0.0.1:8081/ -> Status & License):
 # BALANCER_LICENSE_FILE=/etc/exit-balancer/license.key
-# BALANCER_ADMIN_LISTEN=127.0.0.1:8081
 #
 # Multi-user proxy auth (up to 256 user:pass lines, hot-reloadable):
 # BALANCER_AUTO_AUTH_FILE=/etc/exit-balancer/auto.auth
@@ -157,14 +156,14 @@ fi
 cat <<EOF
 
 Next steps:
-  1. Check status:     curl -sS http://127.0.0.1:8080/v1/service
-  2. Admin key path:   ${ETC_DIR}/admin.key
-  3. Add a source:
+  1. Open Admin Web UI: http://127.0.0.1:8081/ (sign in with key from ${ETC_DIR}/admin.key)
+  2. Check status:      curl -sS http://127.0.0.1:8080/v1/service
+  3. Add via CLI:
        KEY="\$(sudo cat ${ETC_DIR}/admin.key)"
        curl -sS -X POST http://127.0.0.1:8080/v1/sources \\
          -H "Authorization: Bearer \${KEY}" \\
          -H "Content-Type: application/json" \\
          -d '{"kind":"subscription","url":"https://example.com/sub"}'
-  4. Test entry:       curl -sS --proxy socks5h://127.0.0.1:20000 https://www.cloudflare.com/cdn-cgi/trace
-  5. Live reload:      sudo systemctl reload exit-balancer
+  4. Test entry:        curl -sS --proxy socks5h://127.0.0.1:20000 https://www.cloudflare.com/cdn-cgi/trace
+  5. Live reload:       sudo systemctl reload exit-balancer
 EOF
