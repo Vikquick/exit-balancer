@@ -121,8 +121,8 @@ curl -fsSL https://raw.githubusercontent.com/Vikquick/exit-balancer/main/deploy/
 Or download manually from [Releases](https://github.com/Vikquick/exit-balancer/releases/latest) (`exit-balancer-linux-amd64`, `arm64`, or `arm`) and verify `SHA256SUMS.txt`:
 
 ```bash
-curl -fsSLO https://github.com/Vikquick/exit-balancer/releases/download/v1.2.2/exit-balancer-linux-amd64
-curl -fsSLO https://github.com/Vikquick/exit-balancer/releases/download/v1.2.2/SHA256SUMS.txt
+curl -fsSLO https://github.com/Vikquick/exit-balancer/releases/download/v1.2.3/exit-balancer-linux-amd64
+curl -fsSLO https://github.com/Vikquick/exit-balancer/releases/download/v1.2.3/SHA256SUMS.txt
 sha256sum -c --ignore-missing SHA256SUMS.txt
 chmod +x exit-balancer-linux-amd64
 
@@ -157,6 +157,14 @@ For security architecture, zero-telemetry guarantees, checksum verification, and
 > Instant 24/7 delivery via Telegram Stars or USDT / TON / BTC / ETH (CryptoBot): **[@exitbalancer_bot](https://t.me/exitbalancer_bot)**
 >
 > Paste the issued `EXB1...` token directly in the Admin Web UI (`http://127.0.0.1:8081/` → **Status & License** → **Activate key**), or save it to `deploy/secrets/license.key`.
+
+---
+
+## Support & Feedback
+
+- **Bug reports & feature requests:** [GitHub Issues](https://github.com/Vikquick/exit-balancer/issues)
+- **Direct support & Pro key help (Telegram):** [@exitbalancer_support_bot](https://t.me/exitbalancer_support_bot)
+- **Security disclosures:** See [SECURITY.md](SECURITY.md)
 
 ---
 

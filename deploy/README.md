@@ -12,7 +12,7 @@ chmod 755 deploy/secrets && chmod 644 deploy/secrets/admin.key
 # sudo chgrp -R 65532 deploy/secrets && chmod 750 deploy/secrets && chmod 640 deploy/secrets/*
 ```
 
-2. Start `exit-balancer` (pulls the official multi-arch `ghcr.io/vikquick/exit-balancer:v1.2.2` `scratch` image for `amd64`, `arm64`, or `arm/v7` — built automatically from the verified Release binary + `SHA256SUMS.txt`):
+2. Start `exit-balancer` (pulls the official multi-arch `ghcr.io/vikquick/exit-balancer:v1.2.3` `scratch` image for `amd64`, `arm64`, or `arm/v7` — built automatically from the verified Release binary + `SHA256SUMS.txt`):
 
 ```bash
 docker compose -f deploy/compose.quickstart.yaml up -d
@@ -158,5 +158,11 @@ docker compose -f deploy/compose.quickstart.yaml up -d
 
 ```bash
 # Preserves /etc/exit-balancer/{admin.key,groups.json,env} and /var/lib/exit-balancer:
-VERSION=v1.2.2 curl -fsSL https://raw.githubusercontent.com/Vikquick/exit-balancer/main/deploy/install.sh | sudo -E bash
+VERSION=v1.2.3 curl -fsSL https://raw.githubusercontent.com/Vikquick/exit-balancer/main/deploy/install.sh | sudo -E bash
 ```
+
+## 7. Support & Feedback
+
+- **Bug reports & feature requests:** [GitHub Issues](https://github.com/Vikquick/exit-balancer/issues)
+- **Telegram support & license help:** [@exitbalancer_support_bot](https://t.me/exitbalancer_support_bot)
+- **Security disclosures:** see [SECURITY.md](../SECURITY.md)

@@ -3,14 +3,14 @@
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/Vikquick/exit-balancer/main/deploy/install.sh | sudo bash
-#   VERSION=v1.2.2 curl -fsSL https://raw.githubusercontent.com/Vikquick/exit-balancer/main/deploy/install.sh | sudo -E bash
+#   VERSION=v1.2.3 curl -fsSL https://raw.githubusercontent.com/Vikquick/exit-balancer/main/deploy/install.sh | sudo -E bash
 #
 # Re-running upgrades /usr/local/bin/exit-balancer while preserving existing
 # /etc/exit-balancer/{admin.key,groups.json,env} and /var/lib/exit-balancer.
 set -euo pipefail
 
 REPO="Vikquick/exit-balancer"
-VERSION="${VERSION:-v1.2.2}"
+VERSION="${VERSION:-v1.2.3}"
 BIN_PATH="/usr/local/bin/exit-balancer"
 ETC_DIR="/etc/exit-balancer"
 STATE_DIR="/var/lib/exit-balancer"
